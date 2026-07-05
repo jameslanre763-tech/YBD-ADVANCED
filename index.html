@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Trading Journal Calendar</title>
+    <style>
+        :root {
+            --bg-color: #121214;
+            --card-bg: #1a1a1e;
+            --text-color: #e1e1e6;
+            --profit-color: #2e7d32;
+            --loss-color: #c62828;
+            --border-color: #29292e;
+            --accent-color: #4f46e5;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 950px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        h2 { margin: 0; font-size: 1.6rem; }
+
+        button {
+            background-color: #313138;
+            color: white;
+            border: 1px solid var(--border-color);
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: #4a4a52;
+        }
+
+        /* Dashboard Stats Styling */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: #a0aec0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        /* Calendar Styling */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            background-color: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .day-name {
+            text-align: center;
+            font-weight: bold;
+            padding: 5px 0;
+            color: #a0aec0;
+            font-size: 0.9rem;
+        }
+
+        .calendar-day {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            min-height: 100px;
+            border-radius: 6px;
+            padding: 10px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: all 0.2s;
+        }
+
+        .calendar-day:hover {
+            transform: translateY(-2px);
+            border-color: #718096;
+        }
+
+        .day-number {
+            font-weight: bold;
+            font-size: 0.95rem;
+            color: #a0aec0;
+        }
+
+        .day-info {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+        }
+
+        .day-pnl {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .day-asset {
+            font-size: 0.7rem;
+            background: rgba(255,255,255,0.1);
+            padding: 2px 5px;
+            border-radius: 4px;
+            color: #cbd5e0;
+        }
+
+        .profit { background-color: rgba(46, 125, 50, 0.15); border-color: var(--profit-color); }
+        .profit .day-pnl { color: #4caf50; }
+        .profit .day-number { color: #81c784; }
+
+        .loss { background-color: rgba(198, 40, 40, 0.15); border-color: var(--loss-color); }
+        .loss .day-pnl { color: #f44336; }
+        .loss .day-number { color: #e57373; }
+
+        /* Modal Box */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            justify-content: center; align-items: center;
+            z-index: 10;
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            padding: 25px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 420px;
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-content h3 { margin-top: 0; margin-bottom: 20px; color: #fff; }
+
+        label {
+            font-size: 0.85rem;
+            color: #cbd5e0;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 18px;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: white;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="dashboard">
+        <div class="stat-card">
+            <div class="stat-label">Monthly Net PnL</div>
+            <div class="stat-value" id="statNetPnL">$0.00</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Win Rate</div>
+            <div class="stat-value" id="statWinRate">0%</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Traded Days</div>
+            <div class="stat-value" id="statDaysTraded">0</div>
+        </div>
+    </div>
+
+    <header>
+        <button id="prevMonth">◀️ Prev</button>
+        <h2 id="monthTitle">Month Year</h2>
+        <button id="nextMonth">Next ▶️</button>
+    </header>
+
+    <div class="calendar-grid" id="calendarGrid"></div>
+</div>
+
+<div class="modal" id="tradeModal">
+    <div class="modal-content">
+        <h3 id="modalDateTitle">Log Day</h3>
+        
+        <label for="pnlInput">Net PnL ($):</label>
+        <input type="number" id="pnlInput" placeholder="e.g., 250 or -120">
+        
+        <label for="assetInput">Primary Asset Type:</label>
+        <select id="assetInput">
+            <option value="">-- Select Asset --</option>
+            <option value="Crypto">Crypto</option>
+            <option value="Forex">Forex</option>
+            <option value="Stocks">Stocks</option>
+            <option value="Options">Options</option>
+            <option value="Futures">Futures</option>
+        </select>
+
+        <label for="notesInput">Trade Notes / Strategy:</label>
+        <textarea id="notesInput" rows="3" placeholder="Notes on setups, targets, or psychological state..."></textarea>
+        
+        <div style="display: flex; justify-content: space-between; gap: 10px;">
+            <button id="closeModal" style="background-color: transparent; border-color: #e53e3e; color: #e53e3e; flex: 1;">Cancel</button>
+            <button id="saveTrade" style="background-color: var(--accent-color); flex: 1;">Save Day</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentDate = new Date();
+    let selectedDateKey = '';
+    let tradingData = loadTradingData();
+
+    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    function loadTradingData() {
+        try {
+            return JSON.parse(localStorage.getItem('tradingData')) || {};
+        } catch (error) {
+            console.warn('Trading data was reset because it could not be loaded.', error);
+            localStorage.removeItem('tradingData');
+            return {};
+        }
+    }
+
+    function renderCalendar() {
+        const grid = document.getElementById('calendarGrid');
+        const monthTitle = document.getElementById('monthTitle');
+        grid.innerHTML = '';
+
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+
+        monthTitle.innerText = `${monthNames[month]} ${year}`;
+
+        // Header Rows (Days of the week)
+        dayNames.forEach(day => {
+            const dayHeader = document.createElement('div');
+            dayHeader.className = 'day-name';
+            dayHeader.innerText = day;
+            grid.appendChild(dayHeader);
+        });
+
+        const firstDayIndex = new Date(year, month, 1).getDay();
+        const totalDays = new Date(year, month + 1, 0).getDate();
+
+        // Padding for the layout shift of the 1st of the month
+        for (let i = 0; i < firstDayIndex; i++) {
+            const emptyCell = document.createElement('div');
+            grid.appendChild(emptyCell);
+        }
+
+        // Dashboard Metrics Counters
+        let monthlyNet = 0;
+        let winDays = 0;
+        let totalTradedDays = 0;
+
+        // Build the days loop
+        for (let day = 1; day <= totalDays; day++) {
+            const dayCell = document.createElement('div');
+            dayCell.className = 'calendar-day';
+            
+            const monthString = String(month + 1).padStart(2, '0');
+            const dayString = String(day).padStart(2, '0');
+            const dateKey = `${year}-${monthString}-${dayString}`;
+            
+            dayCell.innerHTML = `<span class="day-number">${day}</span>`;
+
+            // Process data for dashboard and styles if data exists
+            if (tradingData[dateKey]) {
+                const pnl = parseFloat(tradingData[dateKey].pnl);
+                const asset = tradingData[dateKey].asset;
+                
+                monthlyNet += pnl;
+                totalTradedDays++;
+                if (pnl > 0) winDays++;
+
+                const dayInfo = document.createElement('div');
+                dayInfo.className = 'day-info';
+
+                const pnlDisplay = document.createElement('div');
+                pnlDisplay.className = 'day-pnl';
+                
+                if (pnl > 0) {
+                    dayCell.classList.add('profit');
+                    pnlDisplay.innerText = `+$${pnl}`;
+                } else if (pnl < 0) {
+                    dayCell.classList.add('loss');
+                    pnlDisplay.innerText = `-$${Math.abs(pnl)}`;
+                } else {
+                    pnlDisplay.innerText = '$0';
+                }
+
+                dayInfo.appendChild(pnlDisplay);
+
+                if(asset) {
+                    const assetDisplay = document.createElement('span');
+                    assetDisplay.className = 'day-asset';
+                    assetDisplay.innerText = asset;
+                    dayInfo.appendChild(assetDisplay);
+                }
+
+                dayCell.appendChild(dayInfo);
+            }
+
+            dayCell.addEventListener('click', () => openModal(dateKey));
+            grid.appendChild(dayCell);
+        }
+
+        // Update the Stats Dashboard Panel HTML
+        updateDashboard(monthlyNet, winDays, totalTradedDays);
+    }
+
+    function updateDashboard(net, wins, total) {
+        const netEl = document.getElementById('statNetPnL');
+        const winEl = document.getElementById('statWinRate');
+        const totalEl = document.getElementById('statDaysTraded');
+
+        // Formatted Net Return color shift
+        if (net > 0) {
+            netEl.style.color = '#4caf50';
+            netEl.innerText = `+$${net.toFixed(2)}`;
+        } else if (net < 0) {
+            netEl.style.color = '#f44336';
+            netEl.innerText = `-$${Math.abs(net).toFixed(2)}`;
+        } else {
+            netEl.style.color = '#e1e1e6';
+            netEl.innerText = '$0.00';
+        }
+
+        // Calculation variables
+        totalEl.innerText = total;
+        const rate = total > 0 ? Math.round((wins / total) * 100) : 0;
+        winEl.innerText = `${rate}%`;
+    }
+
+    // Modal Events Handling
+    const modal = document.getElementById('tradeModal');
+    function openModal(dateKey) {
+        selectedDateKey = dateKey;
+        document.getElementById('modalDateTitle').innerText = `Review Date: ${dateKey}`;
+        
+        if (tradingData[dateKey]) {
+            document.getElementById('pnlInput').value = tradingData[dateKey].pnl;
+            document.getElementById('assetInput').value = tradingData[dateKey].asset || '';
+            document.getElementById('notesInput').value = tradingData[dateKey].notes || '';
+        } else {
+            document.getElementById('pnlInput').value = '';
+            document.getElementById('assetInput').value = '';
+            document.getElementById('notesInput').value = '';
+        }
+        modal.style.display = 'flex';
+    }
+
+    document.getElementById('closeModal').addEventListener('click', () => modal.style.display = 'none');
+    
+    document.getElementById('saveTrade').addEventListener('click', () => {
+        const pnlValue = document.getElementById('pnlInput').value;
+        const assetValue = document.getElementById('assetInput').value;
+        const notesValue = document.getElementById('notesInput').value;
+
+        if (pnlValue === '') {
+            delete tradingData[selectedDateKey];
+        } else {
+            tradingData[selectedDateKey] = {
+                pnl: pnlValue,
+                asset: assetValue,
+                notes: notesValue
+            };
+        }
+
+        localStorage.setItem('tradingData', JSON.stringify(tradingData));
+        modal.style.display = 'none';
+        renderCalendar();
+    });
+
+    // Calendar UI Pagination Event Handlers
+    document.getElementById('prevMonth').addEventListener('click', () => {
+        currentDate.setMonth(currentDate.getMonth() - 1);
+        renderCalendar();
+    });
+
+    document.getElementById('nextMonth').addEventListener('click', () => {
+        currentDate.setMonth(currentDate.getMonth() + 1);
+        renderCalendar();
+    });
+
+    renderCalendar();
+</script>
+
+</body>
+</html>
